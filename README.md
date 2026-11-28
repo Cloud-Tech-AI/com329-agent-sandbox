@@ -119,7 +119,7 @@ The token is scrubbed from any `git` output before it reaches the model or the p
 | --- | --- | --- |
 | Python 3.10+ and `git` | local runs | |
 | Docker | Docker runs and building the image | |
-| AWS credentials with `bedrock:InvokeModel` | all | On the model set by `MODEL_ID` (default `global.anthropic.claude-sonnet-4-6`) in `AWS_REGION`. |
+| AWS credentials with `bedrock:InvokeModel` | all | On the model set by `MODEL_ID` (default `deepseek.v3.2`) in `AWS_REGION`. |
 | GitHub token | all | Fine-grained token with **Contents: read and write** and **Pull requests: read and write** on the target repo, or a classic token with `repo` scope. Use a test repository. |
 | An EKS cluster, `kubectl`, `aws` CLI v2 | EKS | The [EKS Pod Identity Agent](https://docs.aws.amazon.com/eks/latest/userguide/pod-id-agent-setup.html) add-on must be installed. |
 | Nodes you can modify | gVisor | The installer needs `bash`, `curl`, `systemd`, `bzip2` or `zstd`, and a writable `/etc/containerd/config.toml` (for example Amazon Linux 2023 managed or self-managed nodes). It does not work on Fargate, Bottlerocket or EKS Auto Mode nodes. |
@@ -184,7 +184,7 @@ The script is safe to re-run. It prints the `IMAGE` value to use in the next ste
 | `REGION` | `us-east-1` |
 | `NAMESPACE` | `default` |
 | `TAG` | `v1` |
-| `MODEL_ID` | `global.anthropic.claude-sonnet-4-6` |
+| `MODEL_ID` | `deepseek.v3.2` |
 
 > Prefer IRSA over Pod Identity? Skip the association step, make the role trust your cluster's OIDC provider for `system:serviceaccount:<namespace>:code-change-agent`, and add the `eks.amazonaws.com/role-arn` annotation described in [`k8s/serviceaccount.yaml`](k8s/serviceaccount.yaml).
 
@@ -290,7 +290,7 @@ Read by [`src/config.py`](src/config.py). Highest priority first: environment va
 | Setting | Default | Description |
 | --- | --- | --- |
 | `AWS_REGION` | `us-east-1` | Region for Bedrock calls. |
-| `MODEL_ID` | `global.anthropic.claude-sonnet-4-6` | Bedrock model or inference profile ID. |
+| `MODEL_ID` | `deepseek.v3.2` | Bedrock model or inference profile ID. DeepSeek-R1 is **not** usable: it lacks Converse tool-use. |
 | `GITHUB_TOKEN` | — | **Required.** Used to clone, push and open pull requests. |
 | `GITHUB_API_URL` | `https://api.github.com` | GitHub REST API base URL. |
 | `AWS_PROFILE` | — | Local only. Named profile for Bedrock. |

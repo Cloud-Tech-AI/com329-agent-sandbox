@@ -44,7 +44,7 @@ class Settings(BaseSettings):
         }
 
     aws_region: str = "us-east-1"
-    model_id: str = "global.anthropic.claude-sonnet-4-6"
+    model_id: str = "deepseek.v3.2"
 
     # Optional static credentials. Leave unset to use the default AWS chain
     # (AWS_PROFILE, ~/.aws, or IRSA / EKS Pod Identity in the cluster).

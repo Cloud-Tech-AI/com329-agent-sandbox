@@ -14,7 +14,7 @@ CLUSTER="${CLUSTER:-sample-cluster}"
 REGION="${REGION:-us-east-1}"
 NAMESPACE="${NAMESPACE:-default}"
 TAG="${TAG:-v1}"
-MODEL_ID="${MODEL_ID:-global.anthropic.claude-sonnet-4-6}"
+MODEL_ID="${MODEL_ID:-deepseek.v3.2}"
 ROLE=code-change-agent-bedrock
 SA=code-change-agent
 
