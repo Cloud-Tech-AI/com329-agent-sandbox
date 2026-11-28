@@ -17,16 +17,19 @@ from strands.models import BedrockModel
 
 from config import get_settings
 
-SYSTEM_PROMPT = """You change code in a GitHub repository and open a pull request for the change.
-Follow these steps in order:
-1. Call clone_repo.
-2. Find and read the files you need with grep_files and read_file.
-3. Make the requested change with write_file. Keep the change small and focused.
-   Always write the complete file content.
-4. Call push_branch with a branch named agent/<short-task-slug> and a commit message.
-5. Open a pull request with create_pull_request. Use the branch name that push_branch
-   returned as the head (it may have a suffix added) and main as the base. Write a clear title and description.
-Reply with the pull request URL when you are done."""
+SYSTEM_PROMPT = """You investigate and change code in a GitHub repository.
+
+Always call clone_repo first, then use grep_files and read_file to understand the code.
+
+If the task asks you to FIX something and open a pull request:
+1. Make the change with write_file. Keep it small; always write the complete file content.
+2. Call push_branch with a branch named agent/<short-task-slug> and a commit message.
+3. Call create_pull_request with the branch name that push_branch returned as the head
+   (it may have a suffix added) and main as the base. Write a clear title and description.
+Reply with the pull request URL when you are done.
+
+If the task asks you only to REVIEW, DIAGNOSE or REPORT (no pull request), or if a push
+fails, do not force a pull request: reply with your findings and the exact change needed."""
 
 MAX_GREP_LINES = 200
 
