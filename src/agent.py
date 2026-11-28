@@ -6,6 +6,7 @@ Six plain tools: clone, read, grep, write, push, and open a pull request.
 import shutil
 import subprocess
 import tempfile
+import uuid
 from pathlib import Path
 from typing import Callable
 
@@ -23,8 +24,8 @@ Follow these steps in order:
 3. Make the requested change with write_file. Keep the change small and focused.
    Always write the complete file content.
 4. Call push_branch with a branch named agent/<short-task-slug> and a commit message.
-5. Open a pull request with create_pull_request. Use the pushed branch as the head
-   and main as the base. Write a clear title and description.
+5. Open a pull request with create_pull_request. Use the branch name that push_branch
+   returned as the head (it may have a suffix added) and main as the base. Write a clear title and description.
 Reply with the pull request URL when you are done."""
 
 MAX_GREP_LINES = 200
@@ -157,10 +158,16 @@ def build_tools(github_repo: str, token: str, api_url: str, workdir: Path) -> li
     def push_branch(branch: str, message: str) -> str:
         """Create a branch, commit every change in the repository and push it to origin.
 
+        If a branch with that name already exists on origin, a short suffix is added.
+        Use the branch name in the reply as the pull request head.
+
         Args:
             branch: Name of the new branch, for example agent/add-version-endpoint.
             message: Commit message.
         """
+        # Two runs of the same task pick the same slug; don't fail on the second push.
+        if git("ls-remote", "--heads", "origin", branch):
+            branch = f"{branch}-{uuid.uuid4().hex[:6]}"
         git("checkout", "-B", branch)
         git("add", "-A")
         git(
