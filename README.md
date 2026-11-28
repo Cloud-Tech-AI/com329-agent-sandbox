@@ -77,6 +77,8 @@ For each run, inside either pod, the agent:
 5. Opens a pull request into `main` through the GitHub REST API and replies with its URL.
 6. Deletes the temporary directory, whether the run succeeded or not.
 
+If `clone_repo` or `push_branch` fails (wrong repository, missing access, bad token), or a run passes 40 tool calls, the run stops with an `error` event instead of letting the model retry. See `RunGuard` in `src/agent.py`.
+
 The token is scrubbed from any `git` output before it reaches the model or the page.
 
 ## Repository layout

@@ -11,6 +11,7 @@ from typing import Callable
 
 import requests
 from strands import Agent, tool
+from strands.hooks import AfterToolCallEvent, BeforeToolCallEvent, HookProvider, HookRegistry
 from strands.models import BedrockModel
 
 from config import get_settings
@@ -27,6 +28,49 @@ Follow these steps in order:
 Reply with the pull request URL when you are done."""
 
 MAX_GREP_LINES = 200
+
+# A normal run makes 10-20 tool calls. Anything far beyond that is the model stuck in a loop.
+MAX_TOOL_CALLS = 40
+# If one of these fails (bad token, missing repo, no write access), retrying won't help.
+FATAL_TOOLS = {"clone_repo", "push_branch"}
+
+
+class RunGuard(HookProvider):
+    """Ends a run that can't make progress, instead of letting the model retry forever.
+
+    Without this, a failing clone (for example an expired GITHUB_TOKEN) makes the model call
+    clone_repo again and again, each time paying for another Bedrock call.
+    """
+
+    def __init__(self, max_tool_calls: int = MAX_TOOL_CALLS):
+        self.max_tool_calls = max_tool_calls
+        self.tool_calls = 0
+        self.stop_message: str | None = None
+
+    def register_hooks(self, registry: HookRegistry, **kwargs) -> None:
+        registry.add_callback(BeforeToolCallEvent, self._before_tool)
+        registry.add_callback(AfterToolCallEvent, self._after_tool)
+
+    def _stop(self, event, message: str) -> None:
+        self.stop_message = message
+        event.agent.cancel(message=message)
+
+    def _before_tool(self, event: BeforeToolCallEvent) -> None:
+        self.tool_calls += 1
+        if self.tool_calls > self.max_tool_calls:
+            event.cancel_tool = f"stopped: more than {self.max_tool_calls} tool calls"
+            self._stop(event, event.cancel_tool)
+
+    def _after_tool(self, event: AfterToolCallEvent) -> None:
+        name = event.tool_use.get("name")
+        if name not in FATAL_TOOLS:
+            return
+        result = event.result
+        if isinstance(result, Exception):
+            self._stop(event, f"{name} failed: {result}")
+        elif isinstance(result, dict) and result.get("status") == "error":
+            text = " ".join(c.get("text", "") for c in result.get("content", []) if isinstance(c, dict))
+            self._stop(event, f"{name} failed: {text.strip() or 'unknown error'}")
 
 
 def build_tools(github_repo: str, token: str, api_url: str, workdir: Path) -> list:
@@ -170,14 +214,18 @@ def run_agent(github_repo: str, task: str, emit: Callable[[dict], None]) -> str:
             emit({"type": "tool", "text": tool_use.get("name", "unknown")})
 
     workdir = Path(tempfile.mkdtemp(prefix="code-change-agent-"))
+    guard = RunGuard()
     try:
         agent = Agent(
             model=BedrockModel(model_id=settings.model_id, boto_session=settings.boto_session()),
             system_prompt=SYSTEM_PROMPT,
             tools=build_tools(github_repo, token, settings.github_api_url, workdir),
             callback_handler=on_event,
+            hooks=[guard],
         )
         result = agent(f"GitHub repository: {github_repo}\nTask: {task}")
+        if guard.stop_message:
+            raise RuntimeError(guard.stop_message)  # shown on the page as an error event
         return str(result).strip()
     finally:
         shutil.rmtree(workdir, ignore_errors=True)

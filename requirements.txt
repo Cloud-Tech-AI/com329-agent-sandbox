@@ -1,4 +1,4 @@
-strands-agents
+strands-agents>=1.68,<2  # Agent.cancel() and tool-call hooks, used by RunGuard
 boto3
 fastapi
 uvicorn[standard]
