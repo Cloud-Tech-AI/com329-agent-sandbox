@@ -3,6 +3,7 @@
 Six plain tools: clone, read, grep, write, push, and open a pull request.
 """
 
+import os
 import shutil
 import subprocess
 import tempfile
@@ -191,6 +192,12 @@ def build_tools(github_repo: str, token: str, api_url: str, workdir: Path) -> li
             head: Branch containing the change (already pushed to origin).
             base: Branch to merge into. Defaults to main.
         """
+        # Tag the PR with the runtime this pod runs under (set per deployment),
+        # so you can tell the runc and the gVisor PRs apart at a glance.
+        runtime = os.getenv("RUNTIME", "").strip()
+        if runtime:
+            title = f"[{runtime}] {title}"
+            body = f"{body}\n\n---\n*Opened by the code-change agent running under: {runtime}*"
         response = requests.post(
             f"{api_url}/repos/{owner}/{repo_name}/pulls",
             headers={
