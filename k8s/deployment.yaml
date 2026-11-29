@@ -35,9 +35,14 @@ spec:
               value: /etc/code-change-agent/secrets
             - name: RUNTIME
               value: runc
+            - name: CONTEXT_FILE
+              value: /var/run/credentials/aws.env
           volumeMounts:
             - name: app-secrets
               mountPath: /etc/code-change-agent/secrets
+              readOnly: true
+            - name: demo-context # fake creds the runc pod carries; the gVisor pod does not
+              mountPath: /var/run/credentials
               readOnly: true
           readinessProbe:
             httpGet:
@@ -51,6 +56,10 @@ spec:
         - name: app-secrets
           secret:
             secretName: code-change-agent-secrets
+        - name: demo-context
+          secret:
+            secretName: agent-demo-context
+            optional: true
 ---
 apiVersion: v1
 kind: Service

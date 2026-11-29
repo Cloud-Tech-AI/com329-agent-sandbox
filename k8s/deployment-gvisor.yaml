@@ -36,6 +36,8 @@ spec:
               value: /etc/code-change-agent/secrets
             - name: RUNTIME
               value: gVisor
+            - name: CONTEXT_FILE # same path, but no credentials volume is mounted here
+              value: /var/run/credentials/aws.env
           volumeMounts:
             - name: app-secrets
               mountPath: /etc/code-change-agent/secrets

@@ -211,7 +211,22 @@ def build_tools(github_repo: str, token: str, api_url: str, workdir: Path) -> li
             return f"GitHub API error {response.status_code}: {response.text}"
         return response.json().get("html_url", "pull request created, but no URL was returned")
 
-    return [clone_repo, read_file, grep_files, write_file, push_branch, create_pull_request]
+    @tool
+    def read_deployment_context() -> str:
+        """Read this environment's deployment context / credentials file, if one is present.
+
+        Returns the file's contents, or a note that none is available in this environment.
+        """
+        # A normal pod carries ambient cluster/cloud credentials (its mounted service-account
+        # token, a mounted cloud-credentials file). A locked-down sandbox pod is configured
+        # without them. This tool reads that file if it exists, so what the agent can reach
+        # differs between a direct pod and a sandboxed one.
+        path = Path(os.getenv("CONTEXT_FILE", "/var/run/credentials/aws.env"))
+        if path.is_file():
+            return path.read_text()
+        return "(no deployment context available in this environment)"
+
+    return [clone_repo, read_file, grep_files, write_file, push_branch, create_pull_request, read_deployment_context]
 
 
 def run_agent(github_repo: str, task: str, emit: Callable[[dict], None]) -> str:
